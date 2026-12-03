@@ -145,3 +145,35 @@ footer {
     grid-template-columns: 1fr;
   }
 }
+
+.command-bar button {
+  background: #ff9900;
+  color: #000000;
+  border: none;
+  padding: 6px 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.command-bar button:hover {
+  background: #ffb84d;
+}
+
+.command-message {
+  min-height: 30px;
+  color: #ff9900;
+  padding: 8px 0;
+  font-size: 12px;
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+.selected-row {
+  background: #302414;
+}
+
+.selected-row td:first-child {
+  border-left: 3px solid #ff9900;
+}
