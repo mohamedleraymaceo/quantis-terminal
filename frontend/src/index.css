@@ -1,0 +1,25 @@
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background-color: #080808;
+  color: #dddddd;
+  font-family: Consolas, 'Courier New', monospace;
+}
+
+input, button {
+  font: inherit;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
+
+::selection {
+  background: #ff9900;
+  color: #000000;
+}

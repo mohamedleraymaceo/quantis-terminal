@@ -1,0 +1,147 @@
+
+.terminal {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px;
+  font-size: 13px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #ff9900;
+  padding-bottom: 12px;
+}
+
+.header h1 {
+  margin: 0;
+  color: #ff9900;
+  font-size: 28px;
+  letter-spacing: 5px;
+}
+
+.command-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #181818;
+  border: 1px solid #444444;
+  padding: 12px;
+  margin-top: 12px;
+  color: #ff9900;
+}
+
+.command-bar input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #ff9900;
+}
+
+.navigation {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  padding: 15px 0;
+  color: #ff9900;
+}
+
+.navigation span {
+  cursor: pointer;
+}
+
+.navigation span:hover {
+  color: white;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.panel {
+  background: #101010;
+  border: 1px solid #333333;
+  padding: 15px;
+  overflow-x: auto;
+}
+
+.panel h2 {
+  margin-top: 0;
+  color: #ff9900;
+  font-size: 14px;
+  border-bottom: 1px solid #333333;
+  padding-bottom: 10px;
+}
+
+.panel h3 {
+  font-size: 32px;
+  color: #ff9900;
+  margin: 10px 0;
+}
+
+.panel p {
+  color: #888888;
+}
+
+.market-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #222222;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th {
+  color: #ff9900;
+  text-align: left;
+}
+
+th, td {
+  padding: 12px;
+  border-bottom: 1px solid #292929;
+}
+
+tbody tr:hover {
+  background: #222222;
+}
+
+.ticker {
+  color: #ff9900;
+  font-weight: bold;
+}
+
+.positive {
+  color: #00d084;
+}
+
+.negative {
+  color: #ff4444;
+}
+
+footer {
+  color: #777777;
+  border-top: 1px solid #333333;
+  padding-top: 12px;
+  margin-top: auto;
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+}
