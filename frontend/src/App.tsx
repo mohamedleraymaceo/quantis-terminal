@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react'
 
 import FinancialChart from './components/FinancialChart'
 
+import ComparisonChart from './components/ComparisonChart'
+
 import {
   getStocks,
   getMarkets,
@@ -510,6 +512,16 @@ function App() {
             ticker={selectedTicker}
             refreshKey={refreshKey}
           />
+
+        </section>
+        
+        {/* MULTI-ASSET COMPARISON */}
+
+         <section className="panel full-width">
+
+           <h2>COMP — MULTI-ASSET COMPARISON</h2>
+
+           <ComparisonChart />
 
         </section>
 

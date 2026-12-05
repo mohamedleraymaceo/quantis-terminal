@@ -445,3 +445,71 @@ footer {
   }
 
 }
+
+
+
+/* MULTI-ASSET COMPARISON */
+
+.comparison-module {
+  width: 100%;
+  min-width: 0;
+}
+
+.comparison-assets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 14px 0;
+}
+
+.comparison-assets label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.comparison-assets input {
+  accent-color: #ff9900;
+  cursor: pointer;
+}
+
+.comparison-assets button {
+  margin-left: auto;
+}
+
+.comparison-chart {
+  width: 100%;
+  height: 380px;
+}
+
+.comparison-metrics {
+  margin-top: 20px;
+  overflow-x: auto;
+}
+
+.comparison-metrics table {
+  font-variant-numeric: tabular-nums;
+}
+
+.comparison-metrics tbody tr {
+  cursor: default;
+}
+
+.comparison-metrics th {
+  font-size: 11px;
+}
+
+@media (max-width: 700px) {
+
+  .comparison-chart {
+    height: 300px;
+  }
+
+  .comparison-assets {
+    gap: 10px;
+  }
+
+}
