@@ -116,3 +116,46 @@ export function getHealth(signal?: AbortSignal) {
     signal
   )
 }
+
+
+
+// FUNDAMENTAL DATA TYPES
+
+export type AnnualFinancial = {
+  date: string
+  revenue: number | null
+  grossProfit: number | null
+  operatingIncome: number | null
+  ebitda: number | null
+  netIncome: number | null
+}
+
+export type Fundamentals = {
+  ticker: string
+  name: string
+  sector: string | null
+  industry: string | null
+  country: string | null
+  website: string | null
+  description: string | null
+  currency: string | null
+  financialCurrency: string | null
+  employees: number | null
+  metrics: Record<string, number | null>
+  annualFinancials: AnnualFinancial[]
+  warnings: string[]
+  source: string
+  retrieved_at: string
+}
+
+export function getFundamentals(
+  ticker: string,
+  signal?: AbortSignal
+) {
+
+  return request<Fundamentals>(
+    `/api/fundamentals/${encodeURIComponent(ticker)}`,
+    signal
+  )
+
+}

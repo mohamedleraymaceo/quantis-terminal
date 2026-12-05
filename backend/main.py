@@ -307,3 +307,179 @@ def stocks():
 def markets():
 
     return get_asset_quotes(MARKETS)
+
+
+
+# FUNDAMENTAL ANALYSIS
+
+def safe_number(value):
+
+    try:
+
+        number = float(value)
+
+        if math.isfinite(number):
+            return number
+
+    except (TypeError, ValueError):
+        pass
+
+    return None
+
+
+@app.get("/api/fundamentals/{ticker}")
+def fundamentals(ticker: str):
+
+    ticker = normalize_ticker(ticker)
+
+    try:
+
+        asset = yf.Ticker(ticker)
+
+        info = asset.info
+
+        if not info or not info.get("shortName"):
+
+            raise HTTPException(
+                status_code=404,
+                detail="Company information unavailable"
+            )
+
+    except HTTPException:
+
+        raise
+
+    except Exception:
+
+        logger.exception(
+            "Fundamental data request failed: %s", ticker
+        )
+
+        raise HTTPException(
+            status_code=502,
+            detail="Fundamental data provider unavailable"
+        )
+
+    # FINANCIAL RATIOS
+
+    fields = {
+        "marketCap": "marketCap",
+        "enterpriseValue": "enterpriseValue",
+        "trailingPE": "trailingPE",
+        "forwardPE": "forwardPE",
+        "priceToBook": "priceToBook",
+        "enterpriseToEbitda": "enterpriseToEbitda",
+        "priceToSales": "priceToSalesTrailing12Months",
+        "returnOnEquity": "returnOnEquity",
+        "returnOnAssets": "returnOnAssets",
+        "grossMargins": "grossMargins",
+        "operatingMargins": "operatingMargins",
+        "profitMargins": "profitMargins",
+        "totalRevenue": "totalRevenue",
+        "ebitda": "ebitda",
+        "netIncome": "netIncomeToCommon",
+        "totalCash": "totalCash",
+        "totalDebt": "totalDebt",
+        "debtToEquity": "debtToEquity",
+        "currentRatio": "currentRatio",
+        "quickRatio": "quickRatio",
+        "freeCashflow": "freeCashflow",
+        "operatingCashflow": "operatingCashflow",
+        "dividendRate": "dividendRate",
+        "trailingEps": "trailingEps",
+        "forwardEps": "forwardEps",
+        "revenueGrowth": "revenueGrowth",
+        "earningsGrowth": "earningsGrowth",
+        "beta": "beta",
+    }
+
+    metrics = {
+        name: safe_number(info.get(source))
+        for name, source in fields.items()
+    }
+
+    debt = metrics["totalDebt"]
+    cash = metrics["totalCash"]
+
+    metrics["netDebt"] = (
+        debt - cash
+        if debt is not None and cash is not None
+        else None
+    )
+
+    # ANNUAL FINANCIAL STATEMENTS
+
+    annual_financials = []
+    warnings = []
+
+    try:
+
+        income = asset.income_stmt
+
+        if income.empty:
+            warnings.append(
+                "Annual income statement unavailable"
+            )
+
+        else:
+
+            for date in income.columns:
+
+                column = income[date]
+
+                annual_financials.append({
+                    "date": date.strftime("%Y-%m-%d"),
+                    "revenue": safe_number(
+                        column.get("Total Revenue")
+                    ),
+                    "grossProfit": safe_number(
+                        column.get("Gross Profit")
+                    ),
+                    "operatingIncome": safe_number(
+                        column.get("Operating Income")
+                    ),
+                    "ebitda": safe_number(
+                        column.get("EBITDA")
+                    ),
+                    "netIncome": safe_number(
+                        column.get("Net Income")
+                    ),
+                })
+
+            annual_financials.sort(
+                key=lambda item: item["date"]
+            )
+
+    except Exception:
+
+        logger.exception(
+            "Annual financials unavailable: %s", ticker
+        )
+
+        warnings.append(
+            "Annual financial statements unavailable"
+        )
+
+    # API RESPONSE
+
+    return {
+        "ticker": ticker,
+        "name": info.get("longName")
+            or info.get("shortName")
+            or ticker,
+        "sector": info.get("sector"),
+        "industry": info.get("industry"),
+        "country": info.get("country"),
+        "website": info.get("website"),
+        "description": info.get("longBusinessSummary"),
+        "currency": info.get("currency"),
+        "financialCurrency": info.get("financialCurrency"),
+        "employees": safe_number(
+            info.get("fullTimeEmployees")
+        ),
+        "metrics": metrics,
+        "annualFinancials": annual_financials,
+        "warnings": warnings,
+        "source": "Yahoo Finance",
+        "retrieved_at": current_timestamp()
+    }

@@ -7,6 +7,8 @@ import ComparisonChart from './components/ComparisonChart'
 
 import TechnicalAnalysis from './components/TechnicalAnalysis'
 
+import FundamentalAnalysis from './components/FundamentalAnalysis'
+
 import {
   getStocks,
   getMarkets,
@@ -230,7 +232,7 @@ function App() {
     if (cmd === 'HELP') {
 
       setMessage(
-        'Commands: AAPL, NVDA, MSFT, TSLA, AMZN, TICKER GP, GP, REFRESH, HELP, CLEAR'
+        'Commands: AAPL, NVDA, MSFT, TSLA, AMZN, TICKER GP, TICKER FA, GP, REFRESH, HELP, CLEAR'
       )
 
     } else if (cmd === 'CLEAR') {
@@ -251,11 +253,29 @@ function App() {
       availableTickers.includes(ticker)
       && (
         parts.length === 1 ||
-        (parts.length === 2 && action === 'GP')
+        (parts.length === 2 &&
+           (action === 'GP' || action === 'FA'))
       )
     ) {
 
       selectStock(ticker)
+    
+      if (action === 'FA') {
+
+         setMessage(`${ticker} fundamental analysis displayed.`)
+
+         requestAnimationFrame(() => {
+
+           document
+             .getElementById('fundamental-analysis')
+             ?.scrollIntoView({
+               behavior: 'smooth',
+               block: 'start',
+            })
+
+        })
+
+      }
 
     } else {
 
@@ -532,6 +552,23 @@ function App() {
         </section>
 
         {/* MULTI-ASSET COMPARISON */}
+
+        {/* FUNDAMENTAL ANALYSIS */}
+
+         <section
+           className="panel full-width"
+           id="fundamental-analysis"
+         >
+
+           <h2>FA — FUNDAMENTAL ANALYSIS</h2>
+
+           <FundamentalAnalysis
+             key={selectedTicker}
+             ticker={selectedTicker}
+             refreshKey={refreshKey}
+            />
+
+          </section>
 
          <section className="panel full-width">
 
