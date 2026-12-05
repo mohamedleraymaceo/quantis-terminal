@@ -28,7 +28,8 @@ export type Candle = {
   volume: number | null
 }
 
-export type Period = '1mo' | '3mo' | '6mo' | '1y'
+export type Period =
+  '1mo' | '3mo' | '6mo' | '1y' | '2y' | '5y'
 
 export type QuoteResponse = {
   source: string

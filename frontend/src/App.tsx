@@ -5,6 +5,8 @@ import FinancialChart from './components/FinancialChart'
 
 import ComparisonChart from './components/ComparisonChart'
 
+import TechnicalAnalysis from './components/TechnicalAnalysis'
+
 import {
   getStocks,
   getMarkets,
@@ -515,6 +517,20 @@ function App() {
 
         </section>
         
+        {/* TECHNICAL ANALYSIS */}
+
+         <section className="panel full-width">
+
+           <h2>TA — TECHNICAL ANALYSIS</h2>
+
+           <TechnicalAnalysis
+             key={selectedTicker}
+             ticker={selectedTicker}
+             refreshKey={refreshKey}
+           />
+
+        </section>
+
         {/* MULTI-ASSET COMPARISON */}
 
          <section className="panel full-width">
