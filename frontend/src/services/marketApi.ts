@@ -1,0 +1,117 @@
+
+const API_URL = 'http://127.0.0.1:8000'
+
+// MARKET DATA TYPES
+
+export type Quote = {
+  ticker: string
+  name: string
+  price: number
+  previous_close: number | null
+  change: number | null
+  open: number
+  high: number
+  low: number
+  volume: number | null
+  date: string
+  retrieved_at: string
+  source: string
+  interval: string
+}
+
+export type Candle = {
+  time: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number | null
+}
+
+export type Period = '1mo' | '3mo' | '6mo' | '1y'
+
+export type QuoteResponse = {
+  source: string
+  retrieved_at: string
+  count: number
+  data: Quote[]
+  errors: {
+    ticker: string
+    detail: string
+  }[]
+}
+
+export type HistoryResponse = {
+  ticker: string
+  period: Period
+  interval: string
+  source: string
+  retrieved_at: string
+  count: number
+  data: Candle[]
+}
+
+// GENERIC API REQUEST
+
+async function request<T>(
+  endpoint: string,
+  signal?: AbortSignal
+): Promise<T> {
+
+  const response = await fetch(
+    `${API_URL}${endpoint}`,
+    { signal }
+  )
+
+  if (!response.ok) {
+    throw new Error(
+      `API request failed: HTTP ${response.status}`
+    )
+  }
+
+  return response.json() as Promise<T>
+}
+
+// MARKET DATA SERVICES
+
+export function getQuote(
+  ticker: string,
+  signal?: AbortSignal
+) {
+  return request<Quote>(
+    `/api/quote/${encodeURIComponent(ticker)}`,
+    signal
+  )
+}
+
+export function getStocks(signal?: AbortSignal) {
+  return request<QuoteResponse>(
+    '/api/stocks',
+    signal
+  )
+}
+
+export function getMarkets(signal?: AbortSignal) {
+  return request<QuoteResponse>(
+    '/api/markets',
+    signal
+  )
+}
+
+export function getHistory(
+  ticker: string,
+  period: Period = '3mo',
+  signal?: AbortSignal
+) {
+  return request<HistoryResponse>(
+    `/api/history/${encodeURIComponent(ticker)}?period=${period}`,
+    signal
+  )
+}
+
+export function getHealth(signal?: AbortSignal) {
+  return request<{ status: string }>(
+    '/api/health',
+    signal
+  )
+}

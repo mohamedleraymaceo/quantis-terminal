@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import {
   createChart,
@@ -9,53 +9,118 @@ import {
   CrosshairMode,
 } from 'lightweight-charts'
 
-import { generateMarketData } from '../data/mockMarketData'
-import type { MarketCandle } from '../data/mockMarketData'
+import { getHistory } from '../services/marketApi'
+
+import type {
+  Candle,
+  Period,
+  HistoryResponse,
+} from '../services/marketApi'
 
 type FinancialChartProps = {
   ticker: string
+  refreshKey: number
 }
 
-type Period = '1M' | '3M' | '6M' | '1Y'
-
-const periods: Record<Period, number> = {
-  '1M': 21,
-  '3M': 63,
-  '6M': 126,
-  '1Y': 252,
-}
+const periods: { label: string; value: Period }[] = [
+  { label: '1M', value: '1mo' },
+  { label: '3M', value: '3mo' },
+  { label: '6M', value: '6mo' },
+  { label: '1Y', value: '1y' },
+]
 
 export default function FinancialChart({
   ticker,
+  refreshKey,
 }: FinancialChartProps) {
 
   const chartContainer = useRef<HTMLDivElement>(null)
 
-  const [period, setPeriod] = useState<Period>('3M')
+  const [period, setPeriod] = useState<Period>('3mo')
+
+  const [history, setHistory] =
+    useState<HistoryResponse | null>(null)
 
   const [hoveredCandle, setHoveredCandle] =
-    useState<MarketCandle | null>(null)
+    useState<Candle | null>(null)
 
-  const allData = useMemo(
-    () => generateMarketData(ticker, 252),
-    [ticker]
-  )
+  const [loading, setLoading] = useState(true)
 
-  const data = useMemo(
-    () => allData.slice(-periods[period]),
-    [allData, period]
-  )
+  const [error, setError] = useState('')
+
+  // FETCH REAL HISTORICAL DATA
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    async function loadHistory() {
+
+      setLoading(true)
+      setError('')
+      setHoveredCandle(null)
+
+      try {
+
+        const response = await getHistory(
+          ticker,
+          period,
+          controller.signal
+        )
+
+        if (!controller.signal.aborted) {
+          setHistory(response)
+        }
+
+      } catch (err) {
+
+        if (!controller.signal.aborted) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Unable to load historical data'
+          )
+        }
+
+      } finally {
+
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+
+      }
+    }
+
+    void loadHistory()
+
+    return () => controller.abort()
+
+  }, [ticker, period, refreshKey])
+
+  const validHistory =
+    history?.ticker === ticker &&
+    history.period === period
+      ? history
+      : null
 
   const candle =
-    hoveredCandle ?? data[data.length - 1]
+    hoveredCandle ??
+    validHistory?.data.at(-1)
+
+  // CREATE FINANCIAL CHART
 
   useEffect(() => {
 
     const container = chartContainer.current
 
-    if (!container) return
+    if (!container || !history || error) return
 
-    // CREATE THE CHART
+    if (
+      history.ticker !== ticker ||
+      history.period !== period
+    ) return
+
+    const data = history.data
 
     const chart = createChart(container, {
 
@@ -66,6 +131,7 @@ export default function FinancialChart({
           type: ColorType.Solid,
           color: '#101010',
         },
+
         textColor: '#aaaaaa',
         fontFamily: 'Consolas, monospace',
         fontSize: 11,
@@ -76,6 +142,7 @@ export default function FinancialChart({
         vertLines: {
           color: '#202020',
         },
+
         horzLines: {
           color: '#202020',
         },
@@ -83,10 +150,12 @@ export default function FinancialChart({
 
       crosshair: {
         mode: CrosshairMode.Normal,
+
         vertLine: {
           color: '#ff9900',
           labelBackgroundColor: '#805000',
         },
+
         horzLine: {
           color: '#ff9900',
           labelBackgroundColor: '#805000',
@@ -95,6 +164,7 @@ export default function FinancialChart({
 
       rightPriceScale: {
         borderColor: '#333333',
+
         scaleMargins: {
           top: 0.1,
           bottom: 0.25,
@@ -108,9 +178,9 @@ export default function FinancialChart({
 
     })
 
-    // CANDLESTICK SERIES
+    // CANDLESTICKS
 
-    const candlestickSeries = chart.addSeries(
+    const candleSeries = chart.addSeries(
       CandlestickSeries,
       {
         upColor: '#00d084',
@@ -121,7 +191,7 @@ export default function FinancialChart({
       }
     )
 
-    candlestickSeries.setData(
+    candleSeries.setData(
       data.map(item => ({
         time: item.time,
         open: item.open,
@@ -131,7 +201,7 @@ export default function FinancialChart({
       }))
     )
 
-    // VOLUME SERIES
+    // VOLUME
 
     const volumeSeries = chart.addSeries(
       HistogramSeries,
@@ -139,6 +209,7 @@ export default function FinancialChart({
         priceFormat: {
           type: 'volume',
         },
+
         priceScaleId: '',
         priceLineVisible: false,
         lastValueVisible: false,
@@ -153,16 +224,18 @@ export default function FinancialChart({
     })
 
     volumeSeries.setData(
-      data.map(item => ({
-        time: item.time,
-        value: item.volume,
-        color: item.close >= item.open
-          ? '#205b43'
-          : '#663333',
-      }))
+      data
+        .filter(item => item.volume !== null)
+        .map(item => ({
+          time: item.time,
+          value: item.volume ?? 0,
+          color: item.close >= item.open
+            ? '#205b43'
+            : '#663333',
+        }))
     )
 
-    // DISPLAY OHLC ON MOUSE MOVEMENT
+    // INTERACTIVE OHLC DISPLAY
 
     chart.subscribeCrosshairMove(param => {
 
@@ -171,23 +244,33 @@ export default function FinancialChart({
         return
       }
 
-      const selected = data.find(
-        item => item.time === param.time
+      const selected = param.seriesData.get(
+        candleSeries
       )
 
-      setHoveredCandle(selected ?? null)
+      if (selected && 'open' in selected) {
+
+        const matching = data.find(
+          item =>
+            item.open === selected.open &&
+            item.high === selected.high &&
+            item.low === selected.low &&
+            item.close === selected.close
+        )
+
+        setHoveredCandle(matching ?? null)
+
+      } else {
+        setHoveredCandle(null)
+      }
 
     })
 
     chart.timeScale().fitContent()
 
-    // CLEANUP
+    return () => chart.remove()
 
-    return () => {
-      chart.remove()
-    }
-
-  }, [data])
+  }, [history, ticker, period, error])
 
   return (
 
@@ -201,20 +284,22 @@ export default function FinancialChart({
 
         <div className="period-selector">
 
-          {(Object.keys(periods) as Period[]).map(item => (
+          {periods.map(item => (
 
             <button
-              key={item}
+              key={item.value}
               type="button"
               className={
-                period === item ? 'active-period' : ''
+                period === item.value
+                  ? 'active-period'
+                  : ''
               }
               onClick={() => {
                 setHoveredCandle(null)
-                setPeriod(item)
+                setPeriod(item.value)
               }}
             >
-              {item}
+              {item.label}
             </button>
 
           ))}
@@ -223,7 +308,19 @@ export default function FinancialChart({
 
       </div>
 
-      {candle && (
+      {loading && (
+        <p className="loading-message">
+          LOADING MARKET DATA...
+        </p>
+      )}
+
+      {error && (
+        <p className="error-message">
+          {error}
+        </p>
+      )}
+
+      {!error && candle && (
 
         <div className="ohlc-bar">
 
@@ -245,7 +342,9 @@ export default function FinancialChart({
 
           <span>
             VOL <strong>
-              {(candle.volume / 1000000).toFixed(2)}M
+              {candle.volume === null
+                ? 'N/A'
+                : `${(candle.volume / 1000000).toFixed(2)}M`}
             </strong>
           </span>
 
@@ -260,7 +359,9 @@ export default function FinancialChart({
 
       <div className="chart-footer">
 
-        <span>DAILY OHLCV | SIMULATED DATA | USD</span>
+        <span>
+          DAILY OHLCV | YAHOO FINANCE | USD
+        </span>
 
         <a
           href="https://www.tradingview.com/"

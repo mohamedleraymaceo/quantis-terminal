@@ -1,6 +1,4 @@
 
-/* TERMINAL */
-
 .terminal {
   min-height: 100vh;
   display: flex;
@@ -110,6 +108,60 @@
   padding-bottom: 5px;
 }
 
+/* DATA STATUS */
+
+.data-status-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+  border: 1px solid #333333;
+  background: #101010;
+  color: #00d084;
+  font-size: 11px;
+}
+
+.last-updated {
+  display: block;
+  margin-top: 5px;
+  color: #888888;
+  font-size: 10px;
+}
+
+.refresh-button {
+  background: #181818;
+  border: 1px solid #ff9900;
+  color: #ff9900;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.refresh-button:hover:not(:disabled) {
+  background: #ff9900;
+  color: #000000;
+}
+
+.refresh-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.error-message {
+  color: #ff6666;
+  background: #291515;
+  border: 1px solid #663333;
+  padding: 12px;
+  margin-bottom: 12px;
+  font-size: 12px;
+}
+
+.loading-message {
+  color: #ff9900 !important;
+}
+
 /* DASHBOARD */
 
 .dashboard {
@@ -156,10 +208,44 @@
 /* GLOBAL MARKETS */
 
 .market-row {
-  display: flex;
-  justify-content: space-between;
-  padding: 10px 0;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 0.7fr;
+  gap: 10px;
+  padding: 12px 0;
   border-bottom: 1px solid #222222;
+  font-variant-numeric: tabular-nums;
+}
+
+.market-row span:not(:first-child) {
+  text-align: right;
+}
+
+/* SECURITY DETAILS */
+
+.security-details {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+  margin-top: 20px;
+  padding-top: 15px;
+  border-top: 1px solid #333333;
+}
+
+.security-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.security-details span {
+  color: #ff9900;
+  font-size: 10px;
+}
+
+.security-details strong {
+  color: #dddddd;
+  font-size: 13px;
+  font-weight: normal;
 }
 
 /* FINANCIAL CHART */
@@ -261,6 +347,7 @@ th {
 th, td {
   padding: 12px;
   border-bottom: 1px solid #292929;
+  white-space: nowrap;
 }
 
 tbody tr {
@@ -347,6 +434,10 @@ footer {
 
   .ohlc-bar {
     gap: 8px;
+  }
+
+  .security-details {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   th, td {

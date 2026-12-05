@@ -1,11 +1,50 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import FinancialChart from './components/FinancialChart'
 
-import { stocks, markets } from './data/mockMarketData'
+import {
+  getStocks,
+  getMarkets,
+} from './services/marketApi'
+
+import type { Quote } from './services/marketApi'
 
 import './App.css'
+
+const availableTickers = [
+  'AAPL',
+  'NVDA',
+  'MSFT',
+  'TSLA',
+  'AMZN',
+]
+
+function formatNumber(
+  value: number | null | undefined
+) {
+  return value == null
+    ? 'N/A'
+    : value.toFixed(2)
+}
+
+function formatChange(
+  value: number | null | undefined
+) {
+
+  if (value == null) return 'N/A'
+
+  return `${value > 0 ? '+' : ''}${value.toFixed(2)}%`
+}
+
+function changeColor(
+  value: number | null | undefined
+) {
+
+  if (value == null) return ''
+
+  return value >= 0 ? 'positive' : 'negative'
+}
 
 function App() {
 
@@ -19,6 +58,146 @@ function App() {
   const [message, setMessage] = useState(
     'Ready. Type HELP for available commands.'
   )
+
+  // MARKET DATA STATES
+
+  const [stocks, setStocks] = useState<Quote[]>([])
+
+  const [markets, setMarkets] = useState<Quote[]>([])
+
+  const [loading, setLoading] = useState(true)
+
+  const [connection, setConnection] = useState<
+    'connecting' | 'connected' | 'partial' | 'offline'
+  >('connecting')
+
+  const [error, setError] = useState('')
+
+  const [lastUpdated, setLastUpdated] = useState('')
+
+  const [refreshKey, setRefreshKey] = useState(0)
+
+  // AUTOMATIC DATA REFRESH
+
+  useEffect(() => {
+
+    const controller = new AbortController()
+
+    let inProgress = false
+
+    async function loadMarketData() {
+
+      if (inProgress) return
+
+      inProgress = true
+
+      setLoading(true)
+      setError('')
+
+      try {
+
+        const results = await Promise.allSettled([
+          getStocks(controller.signal),
+          getMarkets(controller.signal),
+        ])
+
+        if (controller.signal.aborted) return
+
+        const stockResult = results[0]
+        const marketResult = results[1]
+
+        const errors: string[] = []
+
+        let successfulRequests = 0
+
+        if (stockResult.status === 'fulfilled') {
+
+          setStocks(stockResult.value.data)
+
+          successfulRequests++
+
+          for (const item of stockResult.value.errors) {
+            errors.push(`${item.ticker}: ${item.detail}`)
+          }
+
+        } else {
+
+          errors.push('Equity data unavailable')
+
+        }
+
+        if (marketResult.status === 'fulfilled') {
+
+          setMarkets(marketResult.value.data)
+
+          successfulRequests++
+
+          for (const item of marketResult.value.errors) {
+            errors.push(`${item.ticker}: ${item.detail}`)
+          }
+
+        } else {
+
+          errors.push('Global market data unavailable')
+
+        }
+
+        if (successfulRequests === 0) {
+
+          setConnection('offline')
+
+        } else {
+
+          setConnection(
+            errors.length > 0
+              ? 'partial'
+              : 'connected'
+          )
+
+          setLastUpdated(new Date().toISOString())
+
+        }
+
+        setError(errors.join(' | '))
+
+      } finally {
+
+        inProgress = false
+
+        if (!controller.signal.aborted) {
+          setLoading(false)
+        }
+
+      }
+
+    }
+
+    void loadMarketData()
+
+    const interval = window.setInterval(
+      () => void loadMarketData(),
+      60000
+    )
+
+    return () => {
+
+      controller.abort()
+
+      window.clearInterval(interval)
+
+    }
+
+  }, [refreshKey])
+
+  // MANUAL REFRESH
+
+  function refreshMarketData() {
+
+    setRefreshKey(previous => previous + 1)
+
+    setMessage('Refreshing market data...')
+
+  }
 
   // SECURITY SELECTION
 
@@ -36,7 +215,7 @@ function App() {
 
     const cmd = command.trim().toUpperCase()
 
-    if (cmd === '') return
+    if (!cmd) return
 
     const parts = cmd.split(/\s+/)
 
@@ -47,12 +226,16 @@ function App() {
     if (cmd === 'HELP') {
 
       setMessage(
-        'Commands: AAPL, NVDA, MSFT, TSLA, AMZN, TICKER GP, GP, HELP, CLEAR'
+        'Commands: AAPL, NVDA, MSFT, TSLA, AMZN, TICKER GP, GP, REFRESH, HELP, CLEAR'
       )
 
     } else if (cmd === 'CLEAR') {
 
       setMessage('')
+
+    } else if (cmd === 'REFRESH') {
+
+      refreshMarketData()
 
     } else if (cmd === 'GP') {
 
@@ -61,7 +244,7 @@ function App() {
       )
 
     } else if (
-      stocks.some(stock => stock.ticker === ticker)
+      availableTickers.includes(ticker)
       && (
         parts.length === 1 ||
         (parts.length === 2 && action === 'GP')
@@ -69,10 +252,6 @@ function App() {
     ) {
 
       selectStock(ticker)
-
-      if (action === 'GP') {
-        setMessage(`${ticker} historical price chart displayed.`)
-      }
 
     } else {
 
@@ -86,7 +265,7 @@ function App() {
 
   const selectedStock = stocks.find(
     stock => stock.ticker === selectedTicker
-  ) ?? stocks[0]
+  )
 
   // TERMINAL INTERFACE
 
@@ -94,25 +273,32 @@ function App() {
 
     <div className="terminal">
 
-      {/* HEADER */}
-
       <header className="header">
 
         <div>
+
           <h1>QUANTIS</h1>
+
           <span className="subtitle">
             QUANTITATIVE FINANCIAL TERMINAL
           </span>
+
         </div>
 
         <div className="system-status">
 
-          <span className="positive">
-            ● SYSTEM ONLINE
+          <span className={
+            connection === 'connected'
+              ? 'positive'
+              : connection === 'offline'
+                ? 'negative'
+                : 'simulation-label'
+          }>
+            ● API {connection.toUpperCase()}
           </span>
 
           <span className="simulation-label">
-            SIMULATION MODE
+            DAILY MARKET DATA
           </span>
 
         </div>
@@ -144,7 +330,7 @@ function App() {
 
       </form>
 
-      <div className="command-message" aria-live="polite">
+      <div className="command-message">
         {message}
       </div>
 
@@ -161,7 +347,42 @@ function App() {
 
       </nav>
 
-      {/* MAIN WORKSPACE */}
+      {/* DATA STATUS */}
+
+      <div className="data-status-bar">
+
+        <div>
+
+          <span>YAHOO FINANCE | DAILY DATA</span>
+
+          <span className="last-updated">
+            {lastUpdated
+              ? `LAST SUCCESSFUL FETCH: ${
+                  new Date(lastUpdated).toLocaleString()
+                }`
+              : 'WAITING FOR DATA'}
+          </span>
+
+        </div>
+
+        <button
+          type="button"
+          className="refresh-button"
+          onClick={refreshMarketData}
+          disabled={loading}
+        >
+          {loading ? 'LOADING...' : '↻ REFRESH'}
+        </button>
+
+      </div>
+
+      {error && (
+
+        <div className="error-message">
+          {error}. Previously retrieved data may be stale.
+        </div>
+
+      )}
 
       <main className="dashboard">
 
@@ -171,22 +392,29 @@ function App() {
 
           <h2>GLOBAL MARKETS</h2>
 
+          {markets.length === 0 && (
+            <p>
+              {loading ? 'Loading...' : 'No data available'}
+            </p>
+          )}
+
           {markets.map(market => (
 
             <div
               className="market-row"
-              key={market.name}
+              key={market.ticker}
             >
 
               <span>{market.name}</span>
 
+              <span>
+                {formatNumber(market.price)}
+              </span>
+
               <span className={
-                market.change >= 0
-                  ? 'positive'
-                  : 'negative'
+                changeColor(market.change)
               }>
-                {market.change > 0 ? '+' : ''}
-                {market.change.toFixed(2)}%
+                {formatChange(market.change)}
               </span>
 
             </div>
@@ -201,30 +429,77 @@ function App() {
 
           <h2>SELECTED SECURITY</h2>
 
-          <p>{selectedStock.name}</p>
+          <p>{selectedStock?.name}</p>
 
           <h3>{selectedTicker} US EQUITY</h3>
 
           <p>LAST PRICE (USD)</p>
 
           <h3 className="security-price">
-            {selectedStock.price.toFixed(2)}
+            {formatNumber(selectedStock?.price)}
           </h3>
 
           <span className={
-            selectedStock.change >= 0
-              ? 'positive'
-              : 'negative'
+            changeColor(selectedStock?.change)
           }>
-            {selectedStock.change > 0 ? '+' : ''}
-            {selectedStock.change.toFixed(2)}%
+            {formatChange(selectedStock?.change)}
           </span>
 
-          <p>DATA SOURCE: SIMULATION</p>
+          <div className="security-details">
+
+            <div>
+              <span>OPEN</span>
+              <strong>
+                {formatNumber(selectedStock?.open)}
+              </strong>
+            </div>
+
+            <div>
+              <span>HIGH</span>
+              <strong>
+                {formatNumber(selectedStock?.high)}
+              </strong>
+            </div>
+
+            <div>
+              <span>LOW</span>
+              <strong>
+                {formatNumber(selectedStock?.low)}
+              </strong>
+            </div>
+
+            <div>
+              <span>PREV CLOSE</span>
+              <strong>
+                {formatNumber(selectedStock?.previous_close)}
+              </strong>
+            </div>
+
+            <div>
+              <span>VOLUME</span>
+              <strong>
+                {selectedStock?.volume != null
+                  ? `${(
+                      selectedStock.volume / 1000000
+                    ).toFixed(2)}M`
+                  : 'N/A'}
+              </strong>
+            </div>
+
+            <div>
+              <span>SESSION</span>
+              <strong>
+                {selectedStock?.date ?? 'N/A'}
+              </strong>
+            </div>
+
+          </div>
+
+          <p>DATA SOURCE: YAHOO FINANCE</p>
 
         </section>
 
-        {/* FINANCIAL CHART */}
+        {/* HISTORICAL PRICE CHART */}
 
         <section className="panel full-width">
 
@@ -233,6 +508,7 @@ function App() {
           <FinancialChart
             key={selectedTicker}
             ticker={selectedTicker}
+            refreshKey={refreshKey}
           />
 
         </section>
@@ -251,6 +527,8 @@ function App() {
                 <th>COMPANY</th>
                 <th>PRICE (USD)</th>
                 <th>CHANGE (%)</th>
+                <th>VOLUME</th>
+                <th>DATE</th>
               </tr>
             </thead>
 
@@ -285,16 +563,23 @@ function App() {
 
                   <td>{stock.name}</td>
 
-                  <td>{stock.price.toFixed(2)}</td>
+                  <td>{formatNumber(stock.price)}</td>
 
                   <td className={
-                    stock.change >= 0
-                      ? 'positive'
-                      : 'negative'
+                    changeColor(stock.change)
                   }>
-                    {stock.change > 0 ? '+' : ''}
-                    {stock.change.toFixed(2)}%
+                    {formatChange(stock.change)}
                   </td>
+
+                  <td>
+                    {stock.volume == null
+                      ? 'N/A'
+                      : `${(
+                          stock.volume / 1000000
+                        ).toFixed(2)}M`}
+                  </td>
+
+                  <td>{stock.date}</td>
 
                 </tr>
 
@@ -308,10 +593,9 @@ function App() {
 
       </main>
 
-      {/* FOOTER */}
-
       <footer>
-        QUANTIS V0.3 | SIMULATED DATA | ALL SYSTEMS OPERATIONAL
+        QUANTIS V0.6 | YAHOO FINANCE |
+        DAILY DATA | NOT GUARANTEED REAL-TIME
       </footer>
 
     </div>
