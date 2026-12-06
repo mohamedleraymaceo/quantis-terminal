@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react'
 
 import FinancialChart from './components/FinancialChart'
@@ -8,6 +7,8 @@ import ComparisonChart from './components/ComparisonChart'
 import TechnicalAnalysis from './components/TechnicalAnalysis'
 
 import FundamentalAnalysis from './components/FundamentalAnalysis'
+
+import RiskAnalytics from './components/RiskAnalytics'
 
 import {
   getStocks,
@@ -232,12 +233,27 @@ function App() {
     if (cmd === 'HELP') {
 
       setMessage(
-        'Commands: AAPL, NVDA, MSFT, TSLA, AMZN, TICKER GP, TICKER FA, GP, REFRESH, HELP, CLEAR'
+        'Commands: AAPL, NVDA, MSFT, TSLA, AMZN, TICKER GP, TICKER FA, GP, RISK, REFRESH, HELP, CLEAR'
       )
 
     } else if (cmd === 'CLEAR') {
 
       setMessage('')
+
+    } else if (cmd == 'RISK') {
+
+      setMessage('Quantitative risk analytics displayed.')
+
+      requestAnimationFrame(() => {
+
+        document
+        .getElementById('risk-analytics')
+        ?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        })
+
+      })
 
     } else if (cmd === 'REFRESH') {
 
@@ -578,6 +594,21 @@ function App() {
 
         </section>
 
+        {/* QUANTITATIVE RISK ANALYTICS */}
+
+        <section
+          className="panel full-width"
+          id="risk-analytics"
+        >
+          <h2>RISK — QUANTITATIVE RISK ANALYTICS</h2>
+
+          <RiskAnalytics
+             ticker={selectedTicker}
+             refreshKey={refreshKey}
+          />
+
+        </section>
+
         {/* EQUITY MONITOR */}
 
         <section className="panel full-width">
@@ -659,7 +690,7 @@ function App() {
       </main>
 
       <footer>
-        QUANTIS V0.6 | YAHOO FINANCE |
+        QUANTIS V0.10 | YAHOO FINANCE |
         DAILY DATA | NOT GUARANTEED REAL-TIME
       </footer>
 

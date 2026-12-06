@@ -159,3 +159,59 @@ export function getFundamentals(
   )
 
 }
+
+
+
+// QUANTITATIVE RISK ANALYTICS
+
+export type RiskReport = {
+  ticker: string
+  observations: number
+  annualizedReturn: number | null
+  cumulativeReturn: number | null
+  annualizedVolatility: number | null
+  sharpeRatio: number | null
+  sortinoRatio: number | null
+  valueAtRisk: number | null
+  expectedShortfall: number | null
+  maximumDrawdown: number | null
+  beta: number | null
+}
+
+export type RiskResponse = {
+  period: string
+  confidence: number
+  riskFreeRate: number
+  benchmark: string
+  reports: RiskReport[]
+
+  matrices: {
+    tickers: string[]
+    observations: number
+    correlation: (number | null)[][]
+    covariance: (number | null)[][]
+  }
+
+  source: string
+  retrieved_at: string
+}
+
+export function getRiskAnalytics(
+  period: string,
+  confidence: number,
+  riskFreeRate: number,
+  signal?: AbortSignal
+) {
+
+  const params = new URLSearchParams({
+    period,
+    confidence: String(confidence),
+    risk_free_rate: String(riskFreeRate),
+  })
+
+  return request<RiskResponse>(
+    `/api/risk?${params.toString()}`,
+    signal
+  )
+
+}

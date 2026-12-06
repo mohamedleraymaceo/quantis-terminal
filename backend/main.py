@@ -483,3 +483,143 @@ def fundamentals(ticker: str):
         "source": "Yahoo Finance",
         "retrieved_at": current_timestamp()
     }
+
+
+
+# QUANTITATIVE RISK ANALYTICS
+
+from risk_metrics import (
+    calculate_risk_report,
+    calculate_matrices
+)
+
+
+def get_risk_prices(ticker, period):
+
+    history = download_history(
+        ticker,
+        period
+    )
+
+    prices = history["Close"].copy()
+
+    prices.index = pd.to_datetime(
+        prices.index.strftime("%Y-%m-%d")
+    )
+
+    prices = prices.sort_index()
+
+    prices = prices[
+        ~prices.index.duplicated(keep="last")
+    ]
+
+    prices = prices.dropna()
+
+    return prices[prices > 0]
+
+
+@app.get("/api/risk")
+def risk_analytics(
+
+    period: Literal[
+        "3mo", "6mo", "1y", "2y", "5y"
+    ] = "1y",
+
+    confidence: float = Query(
+        default=0.95,
+        ge=0.90,
+        le=0.99
+    ),
+
+    risk_free_rate: float = Query(
+        default=0.03,
+        ge=0,
+        le=0.20
+    )
+
+):
+
+    tickers = [
+        "AAPL",
+        "NVDA",
+        "MSFT",
+        "TSLA",
+        "AMZN"
+    ]
+
+    benchmark = "^GSPC"
+
+    benchmark_prices = get_risk_prices(
+        benchmark,
+        period
+    )
+
+    price_data = {}
+
+    reports = []
+
+    for ticker in tickers:
+
+        prices = get_risk_prices(
+            ticker,
+            period
+        )
+
+        price_data[ticker] = prices
+
+        try:
+
+            metrics = calculate_risk_report(
+                prices,
+                benchmark_prices,
+                confidence,
+                risk_free_rate
+            )
+
+        except ValueError as exc:
+
+            raise HTTPException(
+                status_code=422,
+                detail=str(exc)
+            )
+
+        reports.append({
+
+            "ticker": ticker,
+
+            **metrics
+
+        })
+
+    try:
+
+        matrices = calculate_matrices(
+            price_data
+        )
+
+    except ValueError as exc:
+
+        raise HTTPException(
+            status_code=422,
+            detail=str(exc)
+        )
+
+    return {
+
+        "period": period,
+
+        "confidence": confidence,
+
+        "riskFreeRate": risk_free_rate,
+
+        "benchmark": benchmark,
+
+        "reports": reports,
+
+        "matrices": matrices,
+
+        "source": "Yahoo Finance",
+
+        "retrieved_at": current_timestamp()
+
+    }
